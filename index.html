@@ -1,41 +1,20 @@
-<!doctype html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <meta name="theme-color" content="#233d24">
-  <title>숲속의 화살 · Forest Arrows</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23385b28'/%3E%3Cpath d='M14 47V27h32M34 15l13 12-13 12' fill='none' stroke='%23fff3c7' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="slime-hit-effect.js"></script>
-  <script defer src="game-core.js"></script>
-  <script defer src="assets/monsters/slime/runtime/slime-config.js"></script>
-  <script defer src="game.js"></script>
-</head>
-<body>
-  <main class="game-shell" aria-label="숲속의 화살 게임">
-    <canvas id="game" width="720" height="1280" aria-label="화살표를 눌러 몬스터를 막으세요"></canvas>
-    <div class="hud">
-      <div class="stage-card"><span class="eyebrow">FOREST ARROWS</span><strong id="stage-label">STAGE 01<span> / 05</span></strong><div class="stage-dots" id="stage-dots"></div></div>
-      <div class="life-card"><span class="eyebrow">숲의 생명</span><div id="hearts" aria-label="남은 생명 5개"></div><div class="hud-actions"><button id="pause" aria-label="일시정지">Ⅱ</button><button id="restart" aria-label="스테이지 다시 시작">↻</button><button id="sound" aria-label="소리 켜기" aria-pressed="false">♪</button></div></div>
-    </div>
-    <div class="wave-card"><span id="wave-text">몬스터 0 / 14</span><div class="wave-track"><div id="wave-fill"></div></div><span id="timer">00:00</span></div>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <div class="board-note" id="board-note">화살표를 눌러 숲을 지켜주세요</div>
-    <div class="modal-scrim" id="modal">
-      <section class="modal-card" aria-labelledby="modal-title">
-        <div class="modal-leaf" id="modal-icon">➶</div>
-        <p class="modal-eyebrow" id="modal-eyebrow">FOREST ARROWS</p>
-        <h1 id="modal-title">숲속의 화살</h1>
-        <p class="modal-copy" id="modal-copy">얽힌 화살표를 풀고,<br>작은 숲을 지켜주세요.</p>
-        <div class="intro-rules" id="intro-rules"><div><b>↗</b><span>막히지 않은 화살표를 탭</span></div><div><b>2–5</b><span>화살표 길이만큼 공격</span></div><div><b>∞</b><span>모두 쓰면 새 보드 등장</span></div></div>
-        <p class="modal-stats" id="modal-stats"></p>
-        <button class="primary-button" id="primary">숲 지키기 <span>→</span></button>
-        <button class="secondary-button" id="secondary" hidden>다시 도전</button>
-        <p class="modal-footnote" id="modal-footnote">STAGE 01–05 · 기본 화살표</p>
-      </section>
-    </div>
-    <div class="loading" id="loading">숲을 준비하고 있어요…</div>
-  </main>
-</body>
-</html>
+<!doctype html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>토이 킹덤</title><link rel="icon" href="assets/toy/u0.png"><link rel="stylesheet" href="style.css">
+<script defer src="slime-hit-effect.js"></script><script defer src="game-core.js"></script><script defer src="game.js"></script></head>
+<body><main class="game-shell"><canvas id="game" width="720" height="1280" aria-label="8열 10행 화살 퍼즐"></canvas>
+<section id="hud" hidden>
+<div id="stage"><img id="hero" src="assets/toy/u0.png" alt=""><div><small id="stage-label"></small><strong id="region"></strong></div></div>
+<div id="life"><div id="hearts"></div><div id="wave-text"></div></div>
+<button id="pause" aria-label="일시정지"><img src="assets/toy/u3.png" alt=""></button>
+<div id="toast" hidden role="status"></div>
+<div id="belt"></div><div id="line"><span id="board-note"></span><span id="timer"></span></div>
+</section>
+<section id="home"><img class="logo" src="assets/toy/logo.png" alt="토이 킹덤">
+<div class="actions"><button id="primary" class="green">모험 시작</button><div class="pair"><button id="choose">월드맵</button><button id="guide">모험 도감</button></div></div></section>
+<section id="world" hidden aria-label="월드맵">
+<button id="back" aria-label="처음 화면"><img src="assets/toy/n6.png" alt=""></button>
+<div id="progress"></div><nav class="zone" aria-label="스테이지 선택"></nav>
+<button class="green" id="travel"></button></section>
+<section id="modal" hidden><article><div id="content"></div><div id="buttons"></div></article></section>
+<div id="loading">모험을 준비하는 중…</div></main></body></html>

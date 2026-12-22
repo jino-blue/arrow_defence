@@ -14,7 +14,29 @@
     {count:23,hp:[3,3,4],interval:.76,speed:59.2,grace:1.5,minibosses:[8,17],miniHp:21},
     {count:26,hp:[3,3,4,4],interval:.68,speed:65.6,grace:1.5,minibosses:[8,17],miniHp:24,bossHp:72}
   ];
-  const ROAD_POINTS=[{x:284,y:-28},{x:284,y:235},{x:99,y:235},{x:99,y:981},{x:616,y:981},{x:616,y:235},{x:438,y:235},{x:438,y:-28}];
+  for(let i=0;i<5;i++)STAGES.push({count:27+i*2,hp:[3,4,4+(i>=3?1:0),5],interval:.66-.025*i,speed:67+3*i,grace:1.5,minibosses:[8,18,25],miniHp:24+i,...(i===4?{bossHp:96}:{})});
+  const REGIONS=['물빛 폭포','단풍 정원','서리 협곡','태엽 성채','황혼의 탑'];
+  // Lane centerlines sampled on the ten generated maps after the 9:16 crop.
+  // [left entrance, right entrance, upper lane, west, east, lower lane]
+  const LANES=[
+    [284,436,228,96,616,966], [285,435,229,98,618,970],
+    [283,434,230,96,619,969], [282,435,228,97,617,972],
+    [284,437,231,97,620,976], [285,437,230,96,618,973],
+    [285,436,230,97,619,975], [286,436,231,95,622,973],
+    [283,435,229,96,619,973], [285,437,231,97,619,979]
+  ];
+  function stageRoad(stage){
+    const [entry,goal,top,left,right,base]=LANES[stage-1];
+    const pts=[[entry,164],[entry,top],[left,top],[left,base],[right,base],[right,top],[goal,top],[goal,164]];
+    if(stage%2===0)pts.reverse();
+    return polyline(pts.map(([x,y])=>({x,y})));
+  }
+  function equip(board,stage,seed){
+    const rng=random(seed+stage*9749),bag=shuffle(board.slice(),rng);
+    for(const a of board)a.type=0;
+    for(let i=0;i<Math.min(board.length,3+Math.floor(stage/2));i++)bag[i].type=1+i%3;
+    return board;
+  }
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
   const key=p=>p[0]+','+p[1];
@@ -66,13 +88,13 @@
     return arrows;
   }
   function polyline(points){const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+distance(points[i-1],points[i]));return {points,lengths,length:lengths.at(-1)};}
-  const ROAD=polyline(ROAD_POINTS);
-  function roadDirection(s){
-    for(let i=1;i<ROAD.points.length;i++)if(s<ROAD.lengths[i]-.000001||i===ROAD.points.length-1){const a=ROAD.points[i-1],b=ROAD.points[i];return b.x>a.x?'east':b.x<a.x?'west':b.y>a.y?'south':'north';}
+  const ROAD=stageRoad(1);
+  function roadDirection(s,road=ROAD){
+    for(let i=1;i<road.points.length;i++)if(s<road.lengths[i]-.000001||i===road.points.length-1){const a=road.points[i-1],b=road.points[i];return b.x>a.x?'east':b.x<a.x?'west':b.y>a.y?'south':'north';}
     return 'north';
   }
   function monsterFrame(time){return Math.floor((time+1e-9)*10)%8;}
-  function roadVector(s,dir=1){const name=roadDirection(Math.max(0,Math.min(ROAD.length,s+(dir<0?-.00001:.00001))));const v={east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]}[name];return v.map(n=>n?n*dir:0);}
+  function roadVector(s,dir=1,road=ROAD){const name=roadDirection(Math.max(0,Math.min(road.length,s+(dir<0?-.00001:.00001))),road);const v={east:[1,0],west:[-1,0],south:[0,1],north:[0,-1]}[name];return v.map(n=>n?n*dir:0);}
   function launchDistance(age,maxSpeed){
     const a=ARROW_ACTION,u=Math.max(0,Math.min(1,age/a.pullDuration));
     let distance=-a.pullDistance*(3*u*u-2*u*u*u);
@@ -95,34 +117,57 @@
     return points;
   }
   function flightLine(route,dir){
-    const points=route.line.points.slice();
-    if(dir>0){for(let i=0;i<ROAD.points.length;i++)if(ROAD.lengths[i]>route.join+.001)points.push(ROAD.points[i]);}
-    else{for(let i=ROAD.points.length-1;i>=0;i--)if(ROAD.lengths[i]<route.join-.001)points.push(ROAD.points[i]);}
+    const points=route.line.points.slice(),road=route.road||ROAD;
+    if(dir>0){for(let i=0;i<road.points.length;i++)if(road.lengths[i]>route.join+.001)points.push(road.points[i]);}
+    else{for(let i=road.points.length-1;i>=0;i--)if(road.lengths[i]<route.join-.001)points.push(road.points[i]);}
     return polyline(points);
   }
   function project(point,line=ROAD){let best={distance:Infinity};for(let i=1;i<line.points.length;i++){const a=line.points[i-1],b=line.points[i],dx=b.x-a.x,dy=b.y-a.y;const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy)));const p=lerp(a,b,t),dist=distance(point,p);if(dist<best.distance)best={point:p,s:line.lengths[i-1]+distance(a,p),distance:dist};}return best;}
-  function exitRoute(arrow){
+  function exitRoute(arrow,road=ROAD){
     const points=arrow.cells.map(world),bodyLength=polyline(points).length,head=points.at(-1),[dx,dy]=direction(arrow);
     const exit=dx?{x:dx<0?132:588,y:head.y}:{x:head.x,y:dy<0?288:900};
-    const join=project(exit);points.push(exit);
+    const join=project(exit,road);points.push(exit);
     if(distance(exit,join.point)>.01){
       // Turn outside the puzzle: horizontal first at top/bottom exits,
       // vertical first at side exits. Never cut diagonally across the board.
       if(exit.x!==join.point.x&&exit.y!==join.point.y)points.push(dx?{x:exit.x,y:join.point.y}:{x:join.point.x,y:exit.y});
       points.push(join.point);
     }
-    return {line:polyline(points),join:join.s,bodyLength};
+    return {line:polyline(points),join:join.s,road,bodyLength};
   }
   class Game{
-    constructor(stage=1,seed=Date.now()){this.stage=stage;this.seed=seed;this.config=STAGES[stage-1];this.state='ready';this.time=0;this.hearts=5;this.spawned=0;this.kills=0;this.escaped=0;this.fired=0;this.refills=0;this.board=generateBoard(stage,seed);this.monsters=[];this.shots=[];this.effects=[];this.events=[];this.nextSpawn=this.config.grace;this.refillAt=null;this.lastTarget=0;this.lastDirection=1;this.uid=0;}
+    constructor(stage=1,seed=Date.now()){this.stage=stage;this.road=stageRoad(stage);this.region=Math.floor((stage-1)/2);this.items=[1,1,1,1];this.freeze=0;this.seed=seed;this.config=STAGES[stage-1];this.state='ready';this.time=0;this.hearts=5;this.spawned=0;this.kills=0;this.escaped=0;this.fired=0;this.refills=0;this.board=equip(generateBoard(stage,seed),stage,seed);this.monsters=[];this.shots=[];this.effects=[];this.events=[];this.nextSpawn=this.config.grace;this.refillAt=null;this.lastTarget=0;this.lastDirection=1;this.uid=0;}
     event(type,data={}){this.events.push({type,...data});}
     start(){if(this.state==='ready')this.state='playing';}
+    freshBoard(){
+      const seed=this.seed+(this.refills+(1-this.items[3])*101)*104729;
+      return equip(generateBoard(this.stage,seed),this.stage,seed);
+    }
+    useItem(i){
+      if(this.state!=='playing'||!this.items[i]||(i<2&&!this.monsters.length)||(i===2&&this.hearts>=5)||(i===3&&this.refillAt!==null))return false;
+      this.items[i]--;
+      if(i===0)this.freeze=4;
+      if(i===1)for(const m of [...this.monsters])this.damage(m,6,3);
+      if(i===2)this.hearts=Math.min(5,this.hearts+2);
+      if(i===3){this.board=this.freshBoard();this.event('shuffle');}
+      this.event('item',{index:i});return true;
+    }
+    damage(m,amount,element=0){
+      if(!this.monsters.includes(m)||this.state!=='playing')return;
+      m.hp=Math.max(0,m.hp-amount);m.hurt=.8;
+      const p=sample(this.road,m.s);
+      this.effects.push({type:'damage',...p,amount,element,hp:m.hp,maxHp:m.maxHp,scale:MONSTER_SIZE*(MONSTER_SCALES[m.kind]??1),age:0,life:.85});
+      this.lastTarget=m.s;
+      if(!m.hp){this.kills++;this.monsters=this.monsters.filter(x=>x!==m);this.event('kill',{kind:m.kind});}
+      if(!this.monsters.length)this.shots.filter(s=>!s.dead).forEach(s=>this.beginFade(s));
+      this.checkEnd();
+    }
     fire(id){
       if(this.state!=='playing'||this.refillAt!==null)return false;
       const arrow=this.board.find(a=>a.id===id);if(!arrow)return false;
       if(!canRemove(arrow,this.board)){arrow.flash=.38;this.event('blocked');return false;}
-      const route=exitRoute(arrow);
-      const shot={id:++this.uid,damage:arrow.cells.length,route,travel:route.bodyLength,roadTravel:0,s:route.join,dir:0,phase:'exit',age:0,fade:null,launch:true};
+      const route=exitRoute(arrow,this.road);
+      const shot={type:arrow.type||0,seen:new Set(),id:++this.uid,damage:arrow.cells.length,route,travel:route.bodyLength,roadTravel:0,s:route.join,dir:0,phase:'exit',age:0,fade:null,launch:true};
       this.shots.push(shot);this.board=this.board.filter(a=>a!==arrow);this.fired++;this.event('fire');
       if(!this.board.length)this.refillAt=this.time+.42;
       return true;
@@ -146,7 +191,9 @@
     spawn(){
       const kind=this.nextMonsterKind();
       const hp=kind==='boss'?this.config.bossHp:kind==='miniboss'?this.config.miniHp:this.config.hp[this.spawned%this.config.hp.length];
-      this.monsters.push({id:++this.uid,s:0,hp,maxHp:hp,hurt:0,kind,speedScale:kind==='boss'?.7:kind==='miniboss'?.85:1,animationTime:0,direction:'south'});
+      const pool=[[0,1],[1,3],[2,4],[3,5,6],[4,6,2]][this.region];
+      const species=kind==='boss'?7:kind==='miniboss'?[3,5,6,5,7][this.region]:pool[this.spawned%pool.length];
+      this.monsters.push({species,id:++this.uid,s:0,hp,maxHp:hp,hurt:0,kind,speedScale:kind==='boss'?.7:kind==='miniboss'?.85:1,animationTime:0,direction:'south'});
       this.spawned++;this.event('spawn');if(kind!=='normal')this.event('boss',{kind});
     }
     beginFade(shot){if(shot.fade===null)shot.fade=0;if(!shot.dir)shot.dir=this.targetDirection(shot.s);}
@@ -163,9 +210,14 @@
         if(this.spawned<this.config.count&&this.time>=this.nextSpawn&&this.hasSpawnSpace()){
           this.spawn();this.nextSpawn=this.time+this.config.interval;
         }
-        for(const monster of this.monsters){monster.s+=this.config.speed*(monster.speedScale??1)*dt;monster.hurt=Math.max(0,monster.hurt-dt);monster.animationTime=(monster.animationTime??0)+dt;monster.direction=roadDirection(monster.s);this.lastTarget=monster.s;}
-        const escaped=this.monsters.filter(m=>m.s>=ROAD.length);
-        for(const monster of escaped){this.monsters=this.monsters.filter(m=>m!==monster);this.hearts=Math.max(0,this.hearts-1);this.escaped++;this.event('escape');this.effects.push({type:'escape',x:ROAD.points.at(-1).x,y:83,age:0,life:.7});}
+        const frozen=this.freeze>0;this.freeze=Math.max(0,this.freeze-dt);
+        for(const monster of [...this.monsters]){
+          if(monster.poison>0&&(monster.tick-=dt)<=0){monster.tick+=.65;monster.poison--;this.damage(monster,1,1);if(!monster.hp)continue;}
+          if(!frozen){monster.s+=this.config.speed*(monster.speedScale??1)*dt;monster.animationTime=(monster.animationTime??0)+dt;}
+          monster.hurt=Math.max(0,monster.hurt-dt);monster.direction=roadDirection(monster.s,this.road);this.lastTarget=monster.s;
+        }
+        const escaped=this.monsters.filter(m=>m.s>=this.road.length);
+        for(const monster of escaped){this.monsters=this.monsters.filter(m=>m!==monster);this.hearts=Math.max(0,this.hearts-1);this.escaped++;this.event('escape');this.effects.push({type:'escape',x:this.road.points.at(-1).x,y:83,age:0,life:.7});}
         this.checkEnd();
       }
       if(this.state==='over')return;
@@ -186,34 +238,35 @@
         }
         if(shot.phase==='road'){
           if(this.state==='playing'&&shot.fade===null){
-            const hit=this.monsters.filter(m=>{const radius=19*MONSTER_SIZE*(MONSTER_SCALES[m.kind]??1);return m.s>=Math.min(old,shot.s)-radius&&m.s<=Math.max(old,shot.s)+radius;}).sort((a,b)=>shot.dir*(a.s-b.s))[0];
-            if(hit){
-              shot.dead=true;hit.hp=Math.max(0,hit.hp-shot.damage);hit.hurt=.8;
+            const targets=this.monsters.filter(m=>{if(shot.seen?.has(m.id))return false;const radius=19*MONSTER_SIZE*(MONSTER_SCALES[m.kind]??1);return m.s>=Math.min(old,shot.s)-radius&&m.s<=Math.max(old,shot.s)+radius;}).sort((a,b)=>shot.dir*(a.s-b.s));
+            for(const hit of targets){
+              if(shot.dead||this.state!=='playing')break;
+              shot.seen??=new Set();shot.seen.add(hit.id);
+              shot.dead=shot.type!==2||shot.seen.size>=3;
+              if(shot.type===1){if(!hit.poison)hit.tick=.65;hit.poison=(hit.poison||0)+4;}
               const radius=19*MONSTER_SIZE*(MONSTER_SCALES[hit.kind]??1);
               const entry=shot.dir>0?Math.max(old,hit.s-radius):Math.min(old,hit.s+radius);
               const contactS=Math.max(Math.min(old,shot.s),Math.min(Math.max(old,shot.s),entry));
-              const contact=sample(ROAD,contactS),incoming=roadVector(contactS,shot.dir);
+              const contact=sample(this.road,contactS),incoming=roadVector(contactS,shot.dir,this.road);
               hit.hitEffect=hit.hitEffect||new SlimeHitEffect(random(this.seed^hit.id));
               hit.hitEffect.hit({direction:incoming,point:contact,scale:(34/54)*MONSTER_SIZE*(MONSTER_SCALES[hit.kind]??1),kind:hit.kind});
               let visual=this.effects.find(e=>e.type==='slime-hit'&&e.monster===hit);
               if(visual){visual.age=0;visual.contact=contact;}else{visual={type:'slime-hit',effect:hit.hitEffect,monster:hit,contact,age:0,life:.36};this.effects.push(visual);}
-              const p=sample(ROAD,hit.s);this.effects.push({type:'damage',x:p.x,y:p.y,amount:shot.damage,hp:hit.hp,maxHp:hit.maxHp,scale:MONSTER_SIZE*(MONSTER_SCALES[hit.kind]??1),age:0,life:.85});
-              this.lastTarget=hit.s;this.event('hit',{damage:shot.damage,monsterId:hit.id,direction:incoming,point:contact});
-              if(hit.hp<=0){this.kills++;this.monsters=this.monsters.filter(m=>m!==hit);this.event('kill',{kind:hit.kind});}
-              if(!this.monsters.length)this.shots.filter(s=>!s.dead).forEach(s=>this.beginFade(s));
-              this.checkEnd();
+              this.event('hit',{damage:shot.damage,monsterId:hit.id,direction:incoming,point:contact});
+              this.damage(hit,shot.damage,shot.type);
+              if(shot.type===3)for(const m of [...this.monsters])if(m!==hit&&Math.abs(m.s-hit.s)<=145)this.damage(m,Math.ceil(shot.damage*.75),3);
             }
           }
-          if(shot.s<0||shot.s>ROAD.length)this.beginFade(shot);
+          if(shot.s<0||shot.s>this.road.length)this.beginFade(shot);
         }
       }
       this.shots=this.shots.filter(s=>!s.dead&&(s.fade===null||s.fade<.7));
       if(this.state==='playing'&&this.refillAt!==null&&this.time>=this.refillAt){
         this.checkEnd();
-        if(this.state==='playing'&&(this.monsters.length||this.spawned<this.config.count)){this.refills++;this.board=generateBoard(this.stage,this.seed+this.refills*104729);this.refillAt=null;this.event('refill');}
+        if(this.state==='playing'&&(this.monsters.length||this.spawned<this.config.count)){this.refills++;this.board=this.freshBoard();this.refillAt=null;this.event('refill');}
       }
     }
   }
-  const api={COLS,ROWS,BOARD,CELL,CELL_X,CELL_Y,ARROW_SCALE,DIRS,STAGES,ROAD,MONSTER_SCALES,MONSTER_SIZE,ARROW_SPEEDS,ARROW_ACTION,roadDirection,roadVector,monsterFrame,launchDistance,world,key,direction,canRemove,solve,generateBoard,polyline,sample,sliceLine,flightLine,project,exitRoute,Game};
+  const api={stageRoad,REGIONS,COLS,ROWS,BOARD,CELL,CELL_X,CELL_Y,ARROW_SCALE,DIRS,STAGES,ROAD,MONSTER_SCALES,MONSTER_SIZE,ARROW_SPEEDS,ARROW_ACTION,roadDirection,roadVector,monsterFrame,launchDistance,world,key,direction,canRemove,solve,generateBoard,polyline,sample,sliceLine,flightLine,project,exitRoute,Game};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ForestGame=api;
 })(typeof window!=='undefined'?window:globalThis);
