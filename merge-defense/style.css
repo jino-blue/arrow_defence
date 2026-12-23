@@ -1,0 +1,43 @@
+@font-face{font-family:Galmuri;src:url(assets/fonts/Galmuri11-Bold.woff2) format("woff2");font-weight:bold;font-display:swap}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100dvh;display:grid;place-items:center;overflow:hidden;background:#171426 url(assets/tartarus/world0.png) center/cover fixed;background-blend-mode:multiply;color:#fff3cf;font:bold 16px Galmuri,sans-serif}
+main{height:min(100dvh,177.77778vw);aspect-ratio:9/16;position:relative;container-type:inline-size;overflow:hidden;isolation:isolate;text-align:center}
+img,canvas,button,article{image-rendering:pixelated}
+canvas,nav,section,#loading{position:absolute;inset:0;width:100%;height:100%}
+canvas,nav{touch-action:none}nav{pointer-events:none}
+button{border:0;background:transparent;color:#fff7df;font:inherit;cursor:pointer;padding:0;touch-action:manipulation;text-shadow:0 .38cqw #190d19,.22cqw 0 #190d19,-.22cqw 0 #190d19}
+button:disabled{cursor:default;filter:grayscale(1) brightness(.62)}
+button:focus-visible{outline:.6cqw solid #ffe384}
+nav button{pointer-events:auto;position:absolute}
+[hidden]{display:none!important}section,#loading{display:grid;place-items:center;background:#070617aa}
+#loading{background:#14101f;font-size:4cqw}
+article{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:95%;height:95cqw;background:center/contain no-repeat;font-size:3.55cqw;line-height:1.45;text-shadow:0 .38cqw #100a19;animation:open .26s ease-out}
+@keyframes open{0%{scale:.78;opacity:0}72%{scale:1.025}100%{scale:1;opacity:1}}
+h1{font-size:5.3cqw;color:#ffd477;margin:0 0 2cqw;line-height:1.2}
+p{margin:1cqw 0;word-break:keep-all}
+.inner{width:76%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.05cqw}
+article img{width:11cqw;height:11cqw;object-fit:contain;vertical-align:middle}
+article button{width:55cqw;height:11.8cqw;line-height:1;font-size:4cqw;background:url(assets/tartarus/bar1.png) center/contain no-repeat}
+article button.gold{background-image:url(assets/tartarus/bar0.png)}
+article button:hover{filter:brightness(1.15)}
+article button:active{scale:.94;filter:brightness(.84)}
+.row{display:flex;align-items:center;justify-content:center;gap:2cqw}
+.row button{background:none;width:12cqw;height:12cqw}
+.result .inner{gap:1.45cqw}
+.stats{width:90%;display:grid;grid-template-columns:1fr auto;gap:.8cqw;text-align:left;align-items:center;font-size:3.65cqw}
+.stats b{color:#ffdb82;text-align:right}
+.stats img{width:7cqw;height:7cqw}
+.star{animation:pop .35s backwards}
+@keyframes pop{from{scale:2.3;opacity:0}to{scale:1;opacity:1}}
+.list{width:100%;height:65cqw;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.entry{display:flex;align-items:center;text-align:left;gap:2.5cqw;font-size:3.05cqw;margin-bottom:1.9cqw}
+.entry strong{display:block;color:#ffcf76;font-size:3.55cqw}
+.hero{width:17cqw;height:17cqw}
+.small{font-size:3.1cqw;color:#c7cbe6}
+
+.result .inner,.ending .inner,.book .inner,.tutorial .inner{margin-top:13cqw}
+.info .inner{margin-top:18cqw}
+.info .inner img{width:9cqw;height:9cqw}
+nav button:active{backdrop-filter:brightness(1.28)}
+.result .inner{margin-top:19cqw}.result h1{margin-bottom:.5cqw}.info .inner{margin-top:22cqw}
+
